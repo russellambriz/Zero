@@ -43,6 +43,13 @@ function editor(){const n=currentBook(),p=currentPage();return `<div class="edit
 // html.editor-open in styles.css) and put back whenever it may have moved.
 function unshiftPage(force=false){if(view!=='editor'&&!force)return;if(window.scrollX||window.scrollY)window.scrollTo(0,0);if(document.body.scrollTop)document.body.scrollTop=0;}
 document.addEventListener('focusout',()=>setTimeout(unshiftPage,60));
+// Typing: tapping an empty line below the text puts the cursor on that line,
+// like a paper notebook, instead of at the end of the text. The text box only
+// knows the lines it has text on, so the missing lines are added as blank ones.
+let textMirror=null;
+function textLinesUsed(t){if(!textMirror){textMirror=document.createElement('div');textMirror.setAttribute('aria-hidden','true');document.body.append(textMirror);}const cs=getComputedStyle(t);Object.assign(textMirror.style,{position:'absolute',visibility:'hidden',left:'-9999px',top:'0',boxSizing:cs.boxSizing,width:t.clientWidth+'px',padding:cs.padding,font:cs.font,lineHeight:cs.lineHeight,letterSpacing:cs.letterSpacing,whiteSpace:'pre-wrap',overflowWrap:'break-word',tabSize:cs.tabSize});textMirror.textContent=t.value+'\u200b';const line=parseFloat(cs.lineHeight),pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);return Math.max(1,Math.round((textMirror.offsetHeight-pad)/line));}
+function placeCaretOnTappedLine(e,t){if(t.readOnly)return;const cs=getComputedStyle(t),line=parseFloat(cs.lineHeight),r=t.getBoundingClientRect(),k=Math.floor((e.clientY-r.top-parseFloat(cs.paddingTop))/line);if(!(k>=0))return;const used=textLinesUsed(t);if(k<used)return;const add=k-used+1,max=Math.floor((t.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/line);if(used+add>max)return;t.value+='\n'.repeat(add);t.setSelectionRange(t.value.length,t.value.length);t.dispatchEvent(new Event('input',{bubbles:true}));}
+document.addEventListener('click',e=>{if(e.target.id==='page-text')placeCaretOnTappedLine(e,e.target);});
 // A pinch that starts outside the paper (toolbar, page list, margins) would zoom the whole web app in Safari; zooming the page is handled by the ink engine.
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
 window.visualViewport?.addEventListener('resize',()=>{if(view==='editor')setTimeout(unshiftPage,60);});
